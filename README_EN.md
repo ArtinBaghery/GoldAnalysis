@@ -1,25 +1,37 @@
-# GoldAnalysis | GitHub Pages Web Edition
+# GoldAnalysis · Synchronized Charts and Structure Analysis
 
-A public static research dashboard with independent TradingView gold charts (H4/H1/M15) and local OHLC/CSV market-structure analysis. No API key, password, payment, or trade execution.
+This edition solves the chart/analysis split: the three primary H4/H1/M15 charts render the **same OHLC arrays** that the Structure Lab analyzes. It does not scrape TradingView chart pixels or iframe internals. TradingView reference widgets remain independently available for visual comparison, not machine analysis.
 
-## Capabilities and constraints
+## Windows: one-click local start
 
-- Live charts are third-party TradingView widgets (`OANDA:XAUUSD`), **display only**. They do not supply raw candles to the built-in research engine.
-- Structure Lab imports separate H4, H1, and M15 CSV files in your own browser, charts them locally and identifies **BOS-confirmed** three-candle FVGs and compression-based OBs. Zone status and visual priority are provided; the number is **not a winning probability**.
-- News buttons link to external news sources; they do not fetch or automatically interpret headlines.
-- Offline synthetic example is explicitly labeled `SYNTHETIC DEMO` and must never be confused with live market data.
-- The site is read-only and does not trade or connect to your TradingView account.
-- GitHub Pages cannot run the Python/MetaTrader 5 service from GoldAnalysis Desktop.
+1. Install Python 3.11/3.12 and the Windows MetaTrader 5 desktop terminal.
+2. Open MT5, sign into your own broker/demo account and enable your gold symbol in Market Watch.
+3. Double-click `start_all_windows.bat` from the extracted project. It runs a local website at `http://127.0.0.1:8000` and a read-only bridge at `http://127.0.0.1:8765`.
+4. Click **Connect MT5**. If using public GitHub Pages, grant the browser loopback/local network permission if prompted; a public site does not silently initiate this permission on page load. Three timeframes are fetched from your terminal's closed candles and refreshed every 30 seconds if the option is checked.
+5. The displayed live charts and Structure Lab now share those exact candles. Use the on-chart **Inspect zones** action for the explanation and Zone Radar.
 
-## Publish
+If the broker uses a suffix, set the `GA_MT5_SYMBOL` environment variable to e.g. `XAUUSDm` before starting the bridge.
 
-1. Create a new **public** repository named `GoldAnalysis`: https://github.com/new?name=GoldAnalysis
-2. Upload the **contents** of this ZIP at the repository root; `index.html` must be at the root, with `app.mjs`, `analysis.mjs`, `styles.css`, `assets/`, and `.nojekyll`.
-3. Go to **Settings → Pages → Deploy from a branch → main → /(root) → Save**.
-4. When deployment succeeds, the expected URL for the current GitHub username is `https://ArtinBaghery.github.io/GoldAnalysis/`. That URL is not live until the repository exists and Pages is configured.
+## Static GitHub Pages
 
-To test locally run `python -m http.server 8000` in this folder and browse `http://localhost:8000`. `file://` may block ES-module imports.
+Upload this folder's files to a public GitHub repository root and enable GitHub Pages on `main/(root)`. GitHub Pages only hosts the HTML/CSS/JS; it cannot execute the MT5 Python bridge. To analyze real-time MT5 candles, the bridge must run locally on the **same Windows computer** as the browser. Browser local-network access restrictions may require using the local-hosted site via `start_all_windows.bat` instead of public Pages.
 
-CSV columns: `time,open,high,low,close`, with ISO-8601 UTC timestamps or numeric Unix timestamps; MT5 date/time tab-delimited files are also supported. Supply 30+ complete candles for each timeframe. No live quotes or news predictions are fabricated.
+## Other sources
 
-Automated structural tests: `node --test tests/engine.test.mjs`.
+The Structure Lab can import H4, H1 and M15 OHLC CSV. Any uploaded CSV is also displayed in the main synchronized charts. The synthetic demo is deliberately labelled and is not a current market quote.
+
+## Safety / limitations
+
+- No broker account details, passwords or API keys are collected.
+- `mt5_bridge.py` listens on loopback only, allows GET requests for market candles, excludes the active bar, and never places trades or reads account details.
+- A browser validation layer rejects malformed/incomplete candles, inconsistent symbols and badly mismatched timeframes.
+- On disconnection, the previous chart is marked stale rather than presented as live.
+- The analysis uses deterministic, explainable structural heuristics (closed-candle BOS, displacement-linked three-candle FVG, last compression OB, zone status). Zone ranking is not a win probability.
+- All trades are made manually by the user. Patterns do not guarantee future price movements.
+- MT5 live connectivity with your own broker and hosted TradingView widget loading have not been tested in this build environment.
+
+## Tests
+
+`node --test tests/*.mjs`
+
+`python -m unittest discover -s tests -p 'test_bridge.py' -v`
